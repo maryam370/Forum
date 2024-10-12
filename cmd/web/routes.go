@@ -11,5 +11,5 @@ func (app *app) routes() http.Handler {
 	mux.HandleFunc("POST /register", app.storeRegister)
 	mux.HandleFunc("GET /login", app.getLogin)
 	mux.HandleFunc("POST /login", app.storeLogin)
-	return mux
+	return app.authenticate(mux)
 }

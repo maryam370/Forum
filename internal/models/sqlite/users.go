@@ -5,10 +5,22 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"errors"
+	"session-db/internal/models"
 )
 
 type UserModel struct {
 	DB *sql.DB
+}
+
+func (m *UserModel) Find(id int) (models.User, error) {
+	var u models.User
+	stmt := "SELECT id,name,email,password FROM users WHERE id= ?"
+	row := m.DB.QueryRow(stmt, id)
+	err := row.Scan(&u.ID, &u.Name, &u.Email, &u.Password)
+	if err != nil {
+		return models.User{}, err
+	}
+	return u, nil
 }
 
 func (m *UserModel) Authenticate(email, password string) (int, error) {

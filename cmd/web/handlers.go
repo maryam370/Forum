@@ -18,7 +18,7 @@ func (app *app) storeLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	session, _ := app.session.Get(r, "session-DB")
 	// Set some session values.
-	session.Values["userID"] = id
+	session.Values["userId"] = id
 	session.Values[42] = 43
 	// Save it before we write to the response/return from the handler.
 	err = session.Save(r, w)
