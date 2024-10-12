@@ -1,29 +1,69 @@
 package sqlite
 
 import (
+	"crypto/sha256"
 	"database/sql"
-	"session-db/internal/models"
+	"encoding/hex"
+	"errors"
 )
 
 type UserModel struct {
 	DB *sql.DB
 }
 
-func (m *UserModel) All() ([]models.User, error) {
-	stmt := "SELECT id, username, PWDhash, created_at FROM users ORDER BY id DESC"
-	rows, err := m.DB.Query(stmt)
+func (m *UserModel) Authenticate(email, password string) (int, error) {
+	var id int
+	var PWDhashed string
+	err, hashed := hashPassword(password)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 
-	users := []models.User{}
-	for rows.Next() {
-		u := models.User{}
-		err := rows.Scan(&u.ID, &u.Name, &u.PWDhash, &u.CreatedAt)
-		if err != nil {
-			return nil, err
-		}
-		users = append(users, u)
+	stmt := ` SELECT id, password FROM users WHERE email=?`
+	row := m.DB.QueryRow(stmt, email)
+	err = row.Scan(&id, &PWDhashed)
+	if err != nil {
+		return 0, err
 	}
-	return users, nil
+	if PWDhashed != hashed {
+		return 0, errors.New("passwords dont match")
+	}
+	return id, nil
+
+}
+
+func (m *UserModel) Insert(name, email, password string) error {
+
+	err, hashed := hashPassword(password)
+	if err != nil {
+		return err
+	}
+
+	stmt := `INSERT INTO users (name,email, password)
+	VALUES (?, ?, ?)`
+	_, err = m.DB.Exec(stmt, name, email, hashed)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func hashPassword(password string) (error, string) {
+	// Create a SHA-256 hash object
+	hash := sha256.New()
+
+	// Write the password to the hash object
+	_, err := hash.Write([]byte(password))
+	if err != nil {
+
+		return err, ""
+	}
+
+	// Get the hashed bytes
+	hashedBytes := hash.Sum(nil)
+
+	// Convert the hashed bytes to a hex string
+	hashedString := hex.EncodeToString(hashedBytes)
+
+	return nil, hashedString
 }

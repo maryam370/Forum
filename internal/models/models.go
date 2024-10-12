@@ -10,8 +10,8 @@ type Post struct {
 }
 
 type User struct {
-	ID        int
-	Name      string
-	PWDhash   string
-	CreatedAt time.Time
+	ID       int
+	Name     string
+	Email    string
+	Password string
 }

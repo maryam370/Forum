@@ -5,6 +5,62 @@ import (
 	"net/http"
 )
 
+func (app *app) storeLogin(w http.ResponseWriter, r *http.Request) {
+	err := r.ParseForm()
+	if err != nil {
+		http.Error(w, err.Error(), 400)
+		return
+	}
+	id, err := app.users.Authenticate(r.PostForm.Get("email"), r.PostForm.Get("password"))
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	session, _ := app.session.Get(r, "session-DB")
+	// Set some session values.
+	session.Values["userID"] = id
+	session.Values[42] = 43
+	// Save it before we write to the response/return from the handler.
+	err = session.Save(r, w)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/", 302)
+}
+
+func (app *app) getLogin(w http.ResponseWriter, r *http.Request) {
+	t, err := template.ParseFiles("./assets/html/login.page.html")
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	t.Execute(w, nil)
+}
+
+func (app *app) storeRegister(w http.ResponseWriter, r *http.Request) {
+	err := r.ParseForm()
+	if err != nil {
+		http.Error(w, err.Error(), 400)
+		return
+	}
+
+	err = app.users.Insert(r.PostForm.Get("name"), r.PostForm.Get("email"), r.PostForm.Get("password"))
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	http.Redirect(w, r, "/login", 302)
+}
+
+func (app *app) getRegister(w http.ResponseWriter, r *http.Request) {
+	t, err := template.ParseFiles("./assets/html/register.page.html")
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	t.Execute(w, nil)
+}
 func (app *app) CreatePost(w http.ResponseWriter, r *http.Request) {
 	t, err := template.ParseFiles("./assets/html/create.posts.page.html")
 	if err != nil {

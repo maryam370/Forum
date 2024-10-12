@@ -6,12 +6,14 @@ import (
 	"net/http"
 	"session-db/internal/models/sqlite"
 
+	"github.com/gorilla/sessions"
 	_ "github.com/mattn/go-sqlite3"
 )
 
 type app struct {
-	posts *sqlite.PostModel
-	users *sqlite.UserModel
+	posts   *sqlite.PostModel
+	users   *sqlite.UserModel
+	session *sessions.CookieStore
 }
 
 func main() {
@@ -22,9 +24,11 @@ func main() {
 		log.Fatal(err)
 	}
 
+	session := sessions.NewCookieStore([]byte("5suWidTUQkuossiimFX3XD4IV80zQTRo"))
 	app := app{
 		posts: &sqlite.PostModel{DB: db},
 		users: &sqlite.UserModel{DB: db},
+		session: session,
 	}
 
 	srv := http.Server{

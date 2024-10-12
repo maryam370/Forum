@@ -13,6 +13,9 @@ func (m *PostModel) Insert(title, content string) error {
 	stmt := `INSERT INTO posts (title, content, createdAt)
 	VALUES (?, ?, datetime('now'))`
 	_, err := m.DB.Exec(stmt, title, content)
+	if err != nil {
+		return err
+	}
 	return err
 }
 
