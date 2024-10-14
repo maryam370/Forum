@@ -1,7 +1,6 @@
 package main
 
 import (
-	"html/template"
 	"net/http"
 )
 
@@ -30,12 +29,13 @@ func (app *app) storeLogin(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *app) getLogin(w http.ResponseWriter, r *http.Request) {
-	t, err := template.ParseFiles("./assets/html/login.page.html")
-	if err != nil {
-		http.Error(w, err.Error(), 500)
-		return
-	}
-	t.Execute(w, nil)
+	// t, err := template.ParseFiles("./assets/html/login.page.html")
+	// if err != nil {
+	// 	http.Error(w, err.Error(), 500)
+	// 	return
+	// }
+	// t.Execute(w, nil)
+	render(w, r, "login.page.html", nil)
 }
 
 func (app *app) storeRegister(w http.ResponseWriter, r *http.Request) {
@@ -54,20 +54,22 @@ func (app *app) storeRegister(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *app) getRegister(w http.ResponseWriter, r *http.Request) {
-	t, err := template.ParseFiles("./assets/html/register.page.html")
-	if err != nil {
-		http.Error(w, err.Error(), 500)
-		return
-	}
-	t.Execute(w, nil)
+	// t, err := template.ParseFiles("./assets/html/register.page.html")
+	// if err != nil {
+	// 	http.Error(w, err.Error(), 500)
+	// 	return
+	// }
+	// t.Execute(w, nil)
+	render(w, r, "register.page.html", nil)
 }
 func (app *app) CreatePost(w http.ResponseWriter, r *http.Request) {
-	t, err := template.ParseFiles("./assets/html/create.posts.page.html")
-	if err != nil {
-		http.Error(w, err.Error(), 500)
-		return
-	}
-	t.Execute(w, nil)
+	// t, err := template.ParseFiles("./assets/html/create.posts.page.html")
+	// if err != nil {
+	// 	http.Error(w, err.Error(), 500)
+	// 	return
+	// }
+	// t.Execute(w, nil)
+	render(w, r, "post.create.page.html", nil)
 }
 
 func (app *app) StorePost(w http.ResponseWriter, r *http.Request) {
@@ -86,18 +88,30 @@ func (app *app) StorePost(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *app) getHome(w http.ResponseWriter, r *http.Request) {
+	// posts, err := app.posts.All()
+
+	// if err != nil {
+	// 	http.Error(w, err.Error(), 500)
+	// 	return
+	// }
+
+	// t, err := template.ParseFiles("./assets/html/home.page.html")
+	// if err != nil {
+	// 	http.Error(w, err.Error(), 500)
+	// 	return
+	// }
+	// //fmt.Println(posts)
+	// t.Execute(w, map[string]any{"posts": posts})
+	if r.URL.Path != "/" {
+		http.NotFound(w, r)
+		return
+	}
+
 	posts, err := app.posts.All()
-
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
 
-	t, err := template.ParseFiles("./assets/html/home.page.html")
-	if err != nil {
-		http.Error(w, err.Error(), 500)
-		return
-	}
-	//fmt.Println(posts)
-	t.Execute(w, map[string]any{"posts": posts})
+	render(w, r, "home.page.html", pageData{"Posts": posts})
 }
