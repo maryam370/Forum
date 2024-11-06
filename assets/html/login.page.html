@@ -1,23 +1,22 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>login</title>
+{{define "content"}}
+<head>    
+    <link rel="stylesheet" href="/static/stylesheets/style.css">
+   
 </head>
-<body>
-    <form action="/login" method="post">
-        <div>
-            <label for="email">Email</label>
-            <input type="text" name="email" id="email">
-        </div>
-        <div>
-            <label for="password">Password</label>
-            <input type="password" name="password" id="password">
-        </div>
-        <div>
-            <button>Login</button>
-        </div>
-    </form>
-</body>
-</html>
+<h1 class="text-2xl font-bold">Login</h1>
+<form action="/login" method="POST" class="form">
+    <div>
+        <label for="email">Email:</label>
+        <input type="email" name="email" id="email" required class="form-input" value="{{.Email}}">
+    </div>
+    <div>
+        <label for="password">Password:</label>
+        <input type="password" name="password" id="password" required class="form-input" value="{{.Password}}">
+    </div>
+    {{if .ErrorMessage}}
+    <p class="error-message">{{.ErrorMessage}}</p>
+    {{end}}
+    <button type="submit" class="submit-button">Login</button>
+</form>
+<p>Don't have an account? <a href="/register" class="register-link">Register here</a></p>
+{{end}}

@@ -17,21 +17,24 @@ var functions = template.FuncMap{
 		return t.UTC().Format("02 Jan 2006 at 15:04")
 	},
 }
+func (app *app) render(w http.ResponseWriter, r *http.Request, page string, data pageData) {
+    t, err := template.New(page).Funcs(functions).ParseFiles("./assets/html/"+page, "./assets/html/main.layout.html")
+    if err != nil {
+        http.Error(w, err.Error(), 500)
+        return
+    }
 
-func render(w http.ResponseWriter, r *http.Request, page string, data pageData) {
-	t, err := template.New(page).Funcs(functions).ParseFiles("./assets/html/"+page, "./assets/html/main.layout.html")
-	if err != nil {
-		http.Error(w, err.Error(), 500)
-		return
-	}
+    if data == nil {
+        data = pageData{}
+    }
 
-	if data == nil {
-		data = pageData{}
-	}
+    user, ok := r.Context().Value(contextKeyUser).(models.User)
+    if ok {
+        data["User"] = user
+    }
 
-	user, ok := r.Context().Value(contextKeyUser).(models.User)
-	if ok {
-		data["User"] = user
-	}
-	t.Execute(w, data)
+    err = t.ExecuteTemplate(w, "main.layout.html", data)
+    if err != nil {
+        http.Error(w, err.Error(), 500)
+    }
 }

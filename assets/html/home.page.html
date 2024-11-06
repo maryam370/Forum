@@ -1,35 +1,16 @@
-<html lang="en">
-
-<head>
-
-  <meta charset="UTF-8">
-
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <title>Home</title>
+{{define "content"}}
+<head>    <link rel="stylesheet" href="/static/stylesheets/style.css">
 
 </head>
-
-<body>
-
-  {{range .posts}}
-
-    <article>
-
-      <h2>{{.Title}}</h2>
-
-      <time datetime="{{.CreatedAt}}">{{.CreatedAt}}</time>
-
-      <div>
-
-        {{.Content}}
-
-      </div>
-
-    </article>
-
-  {{end}}
-
-</body>
-
-</html>
+<h1 class="text-2xl font-bold">Posts</h1>
+<ul class="post-list">
+    {{range .Posts}}
+    <li class="post-item">
+        <h2 class="post-title">{{.Title}}</h2>
+        <p class="post-content">{{.Content}}</p>
+        <p class="post-date">Created at: {{humanDate .CreatedAt}}</p>
+    </li>
+    {{end}}
+</ul>
+<a href="/posts/create" class="create-post-link">Create New Post</a>
+{{end}}

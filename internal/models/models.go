@@ -6,6 +6,7 @@ type Post struct {
 	ID        int
 	Title     string
 	Content   string
+	userID    int //added a new parameter to store the user's ID
 	CreatedAt time.Time
 }
 

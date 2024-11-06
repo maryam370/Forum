@@ -1,10 +1,9 @@
 package sqlite
-
 import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
-	"errors"
+	//"errors"
 	"session-db/internal/models"
 )
 
@@ -23,34 +22,40 @@ func (m *UserModel) Find(id int) (models.User, error) {
 	return u, nil
 }
 
-func (m *UserModel) Authenticate(email, password string) (int, error) {
+func (m *UserModel) Authenticate(email, password string) (int, string, error) {
 	var id int
 	var PWDhashed string
+
+	// Retrieve hashed password from database
+	stmt := `SELECT id, password FROM users WHERE email=?`
+	row := m.DB.QueryRow(stmt, email)
+	err := row.Scan(&id, &PWDhashed)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return 0, "Incorrect password/email", nil
+		}
+		return 0, "", err
+	}
+
+	// Check password
 	err, hashed := hashPassword(password)
 	if err != nil {
-		return 0, err
-	}
-
-	stmt := ` SELECT id, password FROM users WHERE email=?`
-	row := m.DB.QueryRow(stmt, email)
-	err = row.Scan(&id, &PWDhashed)
-	if err != nil {
-		return 0, err
+		return 0, "", err
 	}
 	if PWDhashed != hashed {
-		return 0, errors.New("passwords dont match")
+		return 0, "Incorrect password/email", nil
 	}
-	return id, nil
 
+	return id, "", nil
 }
 
-func (m *UserModel) Insert(name, email, password string) error {
 
+
+func (m *UserModel) Insert(name, email, password string) error {
 	err, hashed := hashPassword(password)
 	if err != nil {
 		return err
 	}
-
 	stmt := `INSERT INTO users (name,email, password)
 	VALUES (?, ?, ?)`
 	_, err = m.DB.Exec(stmt, name, email, hashed)
