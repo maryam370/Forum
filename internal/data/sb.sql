@@ -38,6 +38,8 @@
 --     created_at TIMESTAMP
 -- );
 
+
+
 INSERT INTO posts (title, content, createdAt) VALUES ('The Joy of Coding', 'Coding is both an art and a science, blending creativity with logic.', '2024-08-01 10:15:00');
 
 INSERT INTO posts (title, content, createdAt) VALUES ('Understanding Databases', 'Databases are essential for organizing, storing, and retrieving data efficiently.', '2024-08-02 14:30:00');

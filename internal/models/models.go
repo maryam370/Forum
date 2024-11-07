@@ -6,8 +6,13 @@ type Post struct {
 	ID        int
 	Title     string
 	Content   string
-	userID    int //added a new parameter to store the user's ID
+	userID    int
 	CreatedAt time.Time
+}
+
+type PostCategory struct {
+	PostID   int
+	Category string
 }
 
 type User struct {

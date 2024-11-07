@@ -97,3 +97,50 @@ a:hover {
 .register-link {
     color: #3182CE; /* Blue-600 */
 }
+
+.filter{
+
+    display: flex;
+    flex-direction: column;
+    font-size: 4vh;
+    font-weight: bold;
+    color: #4A5568; /* Gray-700 */
+    background-color: white;
+    padding: 1em;
+
+}
+
+.select_bar{
+    margin-bottom: 1em;
+    width: 100%;
+    font-size: 2.5vh;
+
+}
+.search{
+    align-items: flex-end;
+    border-radius: 8px;
+    background-color: #4A5568; /* Indigo background */
+    color: white;
+    font-size: 0.875em;
+    cursor: pointer;
+    width: 30%;
+    margin-top: 8px;
+}
+
+
+
+.Categories{
+    display: flex;
+    justify-content: space-between;
+    flex-direction: row;
+    margin-bottom: 1em;
+    font-size: 1.3em;
+    flex-wrap: wrap;
+}
+
+#title{
+    width: 95%;
+}
+#content{
+    width: 95%;
+}

@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="/static/stylesheets/style.css">
+    <link rel="stylesheet" href="\stylesheets\style.css">
+
     <title>My Blog</title>
     <style>
         /* General Styles */
@@ -110,6 +111,11 @@
         .register-link {
             color: #3182CE; /* Blue-600 */
         }
+
+       
+     
+   
+
     </style>
     <script>
         function confirmLogout(event) {
@@ -151,8 +157,14 @@
                 </div>
             </div>
         </nav>
+  
+
+
         <div class="py-10">
+
+            
             <main class="container mx-auto px-4 py-6">
+                
                 {{block "content" .}} {{end}}
             </main>
         </div>

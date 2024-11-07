@@ -204,8 +204,9 @@ func (app *app) StorePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Pass the userID along with title and content to Insert
-	err = app.posts.Insert(r.PostForm.Get("title"), r.PostForm.Get("content"), userID)
+	categories := r.Form["category"] // Get all selected categories
+	err = app.posts.Insert(r.PostForm.Get("title"), r.PostForm.Get("content"), userID, categories)
+
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
@@ -214,6 +215,7 @@ func (app *app) StorePost(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *app) getHome(w http.ResponseWriter, r *http.Request) {
+
 	// posts, err := app.posts.All()
 
 	// if err != nil {
@@ -233,14 +235,42 @@ func (app *app) getHome(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	posts, err := app.posts.All()
+	category_selected := r.PostFormValue("select_bar")
+
+	myposts := r.PostFormValue("myposts")
+
+	// Retrieve the logged-in user ID from the session
+	session, err := app.session.Get(r, "session-DB")
+	if err != nil {
+		http.Error(w, "Unable to retrieve session", http.StatusInternalServerError)
+		return
+	}
+	/*retrieve the userID from the session in the StorePost function
+	  and pass it to the Insert method. */
+	userID, ok := session.Values["userId"].(int)
+	if !ok {
+		if err != nil {
+			http.Error(w, "Unable to retrieve session", http.StatusInternalServerError)
+			return
+		}
+
+	}
+	if myposts == "on" && userID == 0 {
+		// Redirect the user to the login page
+		http.Redirect(w, r, "/login", http.StatusFound)
+		return
+	}
+
+	Posts, err := app.posts.Fetch_Post_category(category_selected, myposts, userID)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
+	app.render(w, r, "home.page.html", pageData{"Posts": Posts})
+	return
 
-	app.render(w, r, "home.page.html", pageData{"Posts": posts})
 }
+
 func (app *app) Logout(w http.ResponseWriter, r *http.Request) {
 	// Get the session
 	session, err := app.session.Get(r, "session-DB")
