@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="stylesheet" href="/static/stylesheets/style.css">
+
     <link rel="stylesheet" href="\stylesheets\style.css">
 
     <title>My Blog</title>
@@ -79,10 +81,13 @@
 
         .post-item {
             background-color: #ffffff; /* White */
+            overflow: hidden;
+
             padding: 15px;
             margin-bottom: 10px;
             border-radius: 8px;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            font-size: 2vh;
         }
 
         .create-post-link {
@@ -95,17 +100,6 @@
             text-decoration: underline;
         }
 
-        /* Logout Button */
-        .logout-button {
-            background: none;
-            border: none;
-            color: #3182CE; /* Blue-600 */
-            cursor: pointer;
-        }
-
-        .logout-button:hover {
-            text-decoration: underline;
-        }
 
         /* Registration and Login Link */
         .register-link {
@@ -132,32 +126,43 @@
     </script>
 </head>
 <body class="h-full">
-    <div class="min-h-full">
-        <nav class="bg-white shadow-sm">
-            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="flex h-16 justify-between items-center">
-                    <a href="/" class="flex-shrink-0">
-                        <img class="h-8" src="/static/img/logo.svg" alt="Blog Logo">
-                    </a>
-                    <div class="flex space-x-4">
-                        {{ if .User }}
-                        <a href="/posts/create" class="nav-link">Create Post</a>
-                        <div class="text-sm text-gray-500">
-                            Welcome, {{.User.Name}}!
-                            <form action="/logout" method="POST" class="inline" onsubmit="confirmLogout(event)">
-                                {{$.csrfField}}
-                                <button class="logout-button">Logout</button>
-                            </form>
-                        </div>
-                        {{ else }}
-                            <a href="/login" class="nav-link">Login</a>
-                            <a href="/register" class="nav-link">Register</a>
-                        {{ end }}
-                    </div>
-                </div>
-            </div>
-        </nav>
+    <div class="header">
+        {{ if .User }}
+   
+        <span class="title">Welcome, {{.User.Name}}!</span>
+
+        <span class="title">Community Form</span>
+
+        <ul class="nav_menu">
+            
+        
+          <li class="nav_item"><a href="/">Home</a></li>
+          <li class="nav_item"><a href="/posts/create">Create Post</a></li>
+
+          <form action="/logout" method="POST" class="inline" onsubmit="confirmLogout(event)">
+            {{$.csrfField}}
+            <li  class="nav_item"><button class="logout-button">Logout</button></li>  
+        </form>
+    
+      </ul>
+      {{ else }}
+      <span class="title">Welcome, Stranger</span>
+
+      <span class="title">Community Form</span>
+
+      <ul class="nav_menu">
+          
+      
+        <li class="nav_item"><a href="/">Home</a></li>
+        <li class="nav_item"><a href="/login">Login</a></li>
+
+        <li class="nav_item"><a href="/register">Register</a></li>
   
+    </ul>
+
+      {{ end }}
+      </div>
+    
 
 
         <div class="py-10">

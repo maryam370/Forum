@@ -93,7 +93,7 @@ func (m *PostModel) All() ([]Post, error) {
 
 	return posts, nil
 }
-func (m *PostModel) Fetch_Post_category(category string, myposts string, userID int) ([]Post, error) {
+func (m *PostModel) Fetch_Post_category(category string, myposts string, userID int, liked string) ([]Post, error) {
 	var stmt string
 	var args []interface{}
 
@@ -102,11 +102,21 @@ func (m *PostModel) Fetch_Post_category(category string, myposts string, userID 
 		SELECT p.id, p.title, p.content, p.createdAt, GROUP_CONCAT(c.catkey) AS categories
 		FROM posts AS p
 		LEFT JOIN cat_post AS c ON p.id = c.postid
+		LEFT JOIN Likes AS l ON p.id = l.post_id
 		GROUP BY p.id
 	`
-
 	// Handling query for "myposts" and category conditions
-	if myposts == "on" {
+	if liked == "liked" {
+		if category == "All" {
+			// User wants to see all posts they created, regardless of category
+			stmt = baseQuery + `HAVING l.user_id = ? AND is_like = 1 ORDER BY p.id DESC `
+			args = append(args, userID)
+		} else {
+			// User wants to see their posts filtered by a specific category
+			stmt = baseQuery + ` HAVING GROUP_CONCAT(c.catkey) LIKE ? AND  l.user_id = ? ORDER BY p.id DESC `
+			args = append(args, "%"+category+"%", userID)
+		}
+	} else if myposts == "myposts" {
 
 		if category == "All" {
 			// User wants to see all posts they created, regardless of category
@@ -121,7 +131,7 @@ func (m *PostModel) Fetch_Post_category(category string, myposts string, userID 
 		// When myposts is "off", show posts filtered by category
 		if category == "All" {
 			// Show all posts without filtering by category or user
-			stmt = baseQuery + ` ORDER BY p.id DESC`
+			stmt = baseQuery + `ORDER BY p.id DESC`
 		} else {
 			// Filter posts by the category
 			stmt = baseQuery + ` HAVING GROUP_CONCAT(c.catkey) LIKE ? ORDER BY p.id DESC`
@@ -358,7 +368,7 @@ func (m *PostModel) CreateComment(userID, postID, comment string) error {
 	return nil
 }
 
-func(m *PostModel) GetCommentsByPostID(postID string) ([]models.Comment, error) {
+func (m *PostModel) GetCommentsByPostID(postID string) ([]models.Comment, error) {
 	var comments []models.Comment
 	rows, err := m.DB.Query("SELECT id, user_id, Author ,comment , created_at FROM comments WHERE post_id = ?", postID)
 	if err != nil {
@@ -378,13 +388,13 @@ func(m *PostModel) GetCommentsByPostID(postID string) ([]models.Comment, error) 
 	return comments, nil
 }
 
-func (m *PostModel) CommentLikeCounter(CommentID string) (int ,error){
+func (m *PostModel) CommentLikeCounter(CommentID string) (int, error) {
 	var likes []models.CommentLike
 	rows, err := m.DB.Query("SELECT is_like  FROM commentlikes WHERE comment_id = ? AND is_like = 1 ", CommentID)
-if err != nil {
-	return 0, errors.New(" not found")
-}
-defer rows.Close()
+	if err != nil {
+		return 0, errors.New(" not found")
+	}
+	defer rows.Close()
 
 	for rows.Next() {
 		var like models.CommentLike
@@ -393,24 +403,24 @@ defer rows.Close()
 		}
 		likes = append(likes, like)
 	}
-return len(likes), nil
+	return len(likes), nil
 }
 
-func (m *PostModel) CommentDisLikeCounter(CommentID string) (int ,error){
+func (m *PostModel) CommentDisLikeCounter(CommentID string) (int, error) {
 	var likes []models.CommentLike
 	rows, err := m.DB.Query("SELECT is_like  FROM commentlikes WHERE comment_id = ? AND is_like = -1 ", CommentID)
 	if err != nil {
 		return 0, errors.New(" not found")
 	}
 	defer rows.Close()
-	
-		for rows.Next() {
-			var like models.CommentLike
-			if err := rows.Scan(&like.IsLike); err != nil {
-				return 0, err
-			}
-			likes = append(likes, like)
+
+	for rows.Next() {
+		var like models.CommentLike
+		if err := rows.Scan(&like.IsLike); err != nil {
+			return 0, err
 		}
+		likes = append(likes, like)
+	}
 	return len(likes), nil
 }
 
@@ -425,14 +435,14 @@ func (m *PostModel) CommentAddLike(CommentID, userID, Liked string) {
 		log.Println("Error getting user:", err)
 		return
 	}
-	_,err=stat.Exec(CommentID, user.ID, Liked)
+	_, err = stat.Exec(CommentID, user.ID, Liked)
 	if err != nil {
 		log.Println("Error executing SQL statement:", err)
 		return
 	}
 }
 
-func (m *PostModel)CommentRemoveLike(CommentID, userID string) {
+func (m *PostModel) CommentRemoveLike(CommentID, userID string) {
 	stat, err := m.DB.Prepare("DELETE FROM commentlikes WHERE comment_id = ? AND user_id = ?")
 	if err != nil {
 		log.Println("Error preparing SQL statement:", err)
@@ -443,14 +453,14 @@ func (m *PostModel)CommentRemoveLike(CommentID, userID string) {
 		log.Println("Error getting user:", err)
 		return
 	}
-	_,err=stat.Exec(CommentID, user.ID)
+	_, err = stat.Exec(CommentID, user.ID)
 	if err != nil {
 		log.Println("Error executing SQL statement:", err)
 		return
 	}
 }
 
-func(m *PostModel) CommentUpdateLike(CommentID, userID, Liked string) {
+func (m *PostModel) CommentUpdateLike(CommentID, userID, Liked string) {
 	statement, err := m.DB.Prepare("UPDATE commentlikes SET is_like = ? WHERE comment_id = ? AND user_id = ?")
 	if err != nil {
 		log.Println("Error preparing SQL statement:", err)
@@ -461,14 +471,14 @@ func(m *PostModel) CommentUpdateLike(CommentID, userID, Liked string) {
 		log.Println("Error getting user:", err)
 		return
 	}
-	_,err=statement.Exec(Liked, CommentID, user.ID)
+	_, err = statement.Exec(Liked, CommentID, user.ID)
 	if err != nil {
 		log.Println("Error executing SQL statement:", err)
 		return
 	}
 }
 
-func (m *PostModel)CommentIsLike(CommentID, userID string) bool {
+func (m *PostModel) CommentIsLike(CommentID, userID string) bool {
 	user, err := m.GetUserByID(userID)
 	if err != nil {
 		log.Println("Error getting user:", err)
@@ -493,10 +503,10 @@ func (m *PostModel)CommentIsLike(CommentID, userID string) bool {
 		log.Println("Error with rows:", err)
 		return false
 	}
-	return like != 0	
+	return like != 0
 }
 
-func(m *PostModel) CommentIsDisLike(CommentID, userID string) bool {
+func (m *PostModel) CommentIsDisLike(CommentID, userID string) bool {
 	user, err := m.GetUserByID(userID)
 	if err != nil {
 		log.Println("Error getting user:", err)

@@ -48,6 +48,10 @@
             background-color: #28a745;
             color: white;
         }
+        #comment{
+            margin: 1em;
+            margin-left: 0;
+        }
 
         .like:hover {
             background-color: #218838;
@@ -74,7 +78,7 @@
         }
 
         textarea {
-            width: 100%;
+            width: 96%;
             height: 80px;
             padding: 10px;
             border-radius: 5px;
@@ -129,6 +133,7 @@
             text-align: center;
             text-decoration: none;
             transition: background-color 0.3s ease;
+
         }
 
         .back-button:hover {
@@ -218,7 +223,7 @@
                 <input type="hidden" name="PostID" value="{{.id}}">
                 <textarea id="Comment" name="PostComment" placeholder="Write your comment here" required></textarea>
                 <div id="CommentError" style="color: red; display: none;"></div>
-                <button type="submit" class="like">Submit Comment</button>
+                <button type="submit" class="like" id="comment">Submit Comment</button>
                 {{end}}
             </form>
         </div>
@@ -254,7 +259,7 @@
         <p>No comments yet.</p>
         {{end}}
 
-        <a href="javascript:history.back()" class="back-button">Back</a>
+        <a href="/" class="back-button">Back</a>
     </div>
 </body>
 {{end}}

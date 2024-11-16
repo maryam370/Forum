@@ -4,6 +4,7 @@ body {
     background-color: #f7fafc; /* Gray-100 */
     color: #2d3748; /* Gray-800 */
     line-height: 1.6;
+    margin: 0;
 }
 
 h1, h2 {
@@ -81,17 +82,6 @@ a:hover {
     text-decoration: underline;
 }
 
-/* Logout Button */
-.logout-button {
-    background: none;
-    border: none;
-    color: #3182CE; /* Blue-600 */
-    cursor: pointer;
-}
-
-.logout-button:hover {
-    text-decoration: underline;
-}
 
 /* Registration and Login Link */
 .register-link {
@@ -104,7 +94,7 @@ a:hover {
     flex-direction: column;
     font-size: 4vh;
     font-weight: bold;
-    color: #4A5568; /* Gray-700 */
+    color: #4a5568; /* Gray-700 */
     background-color: white;
     padding: 1em;
 
@@ -121,9 +111,9 @@ a:hover {
     border-radius: 8px;
     background-color: #4A5568; /* Indigo background */
     color: white;
-    font-size: 0.875em;
+    font-size: 3.5vh;
     cursor: pointer;
-    width: 30%;
+    min-width: 30%;
     margin-top: 8px;
 }
 
@@ -144,3 +134,100 @@ a:hover {
 #content{
     width: 95%;
 }
+
+.header {
+    min-height: 15vh; /* Set the height of the header */
+    background-color: #4A5568; /* Background color */
+    color: white; /* Text color */
+    padding: 1em; /* Padding for the header */
+    display: flex; /* Use flexbox for layout */
+    align-items: center; /* Vertically center items */
+    font-size: 3.5vh;
+
+    justify-content: space-between; /* Space out header content */
+}
+.title {
+    font-size: 4vh;
+    font-weight:bold;
+}
+
+.nav_menu {
+    list-style: none; 
+    display: flex; 
+    align-items: center; 
+    padding: 0; 
+    margin: 0;
+}
+.logout-button {
+    background: none;
+    border: none;
+    color: #ffffff; /* Blue-600 */
+    cursor: pointer;
+    border-radius: 5px; 
+    margin-left: 1em; /* Add space between nav items */
+
+    font-size: 3.5vh;
+    transition: background-color 0.3s ease, transform 0.2s ease; /* Smooth transition for background color and transform */
+}
+
+.logout-button:hover {
+    background-color: #8890a0;
+
+}
+
+.nav_item a {
+    margin-left: 1em; /* Add space between nav items */
+    color: white; /* Text color for nav items */
+    text-decoration: none; 
+    transition: background-color 0.3s ease, transform 0.2s ease; /* Smooth transition for background color and transform */
+    border-radius: 5px; 
+    padding: 0.3em;
+
+}
+.nav_item :hover{
+    text-decoration: none;
+    background-color: #8890a0;
+    transform: scale(1.05); /* Slightly scale up the item on hover */
+    border-radius: 5px; 
+}
+.Home_link:hover, .my_posts:hover {
+    background-color: rgba(255, 255, 255, 0.2); /* Lighten on hover */
+}
+
+
+@media only screen and (max-width: 1350px) {
+    .header {
+        display: flex;
+        flex-direction: column; /* Stack children vertically */
+
+        margin: 0;
+        padding: 0;
+        font-size: 3vh;
+    }
+    
+    .title {
+        margin-top: 1em;
+        margin-bottom: 1em;
+        font-size: 3vh;
+
+    }
+    
+    .nav_menu {
+        margin: 0;
+        margin-right: 0.5em;
+        justify-content: center; 
+
+        display: flex;
+        flex-direction: column; /* Stack nav items vertically */
+    }
+    
+    .nav_item {
+        margin-top: 1em;
+        margin-bottom: 1em;
+        text-align: center; /* Ensure text is centered */
+    }
+    .logout-button{
+        margin-bottom: 1em;
+
+    }
+  }

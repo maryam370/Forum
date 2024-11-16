@@ -234,7 +234,6 @@ func (app *app) StorePost(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusFound)
 }
 
-
 func (app *app) getHome(w http.ResponseWriter, r *http.Request) {
 
 	// posts, err := app.posts.All()
@@ -270,19 +269,21 @@ func (app *app) getHome(w http.ResponseWriter, r *http.Request) {
 	  and pass it to the Insert method. */
 	userID, ok := session.Values["userId"].(int)
 	if !ok {
-		if err!= nil {
+		if err != nil {
 			http.Error(w, "Unable to retrieve session", http.StatusInternalServerError)
 			return
 		}
 
 	}
-	if myposts == "on" && userID == 0 {
-		// Redirect the user to the login page
+
+	liked := r.PostFormValue("filter")
+
+	if myposts == "on" || liked == "on" && userID == 0 {
 		http.Redirect(w, r, "/login", http.StatusFound)
 		return
 	}
 
-	Posts, err := app.posts.Fetch_Post_category(category_selected, myposts, userID)
+	Posts, err := app.posts.Fetch_Post_category(category_selected, myposts, userID, liked)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
@@ -317,27 +318,27 @@ func (app *app) Logout(w http.ResponseWriter, r *http.Request) {
 
 func (app *app) ViewPostHandler(w http.ResponseWriter, r *http.Request) {
 
-    // Retrieve the logged-in user ID from the session
-    session, err := app.session.Get(r, "session-DB")
-    if err != nil {
-        http.Error(w, "Unable to retrieve session", http.StatusInternalServerError)
-        return
-    }
+	// Retrieve the logged-in user ID from the session
+	session, err := app.session.Get(r, "session-DB")
+	if err != nil {
+		http.Error(w, "Unable to retrieve session", http.StatusInternalServerError)
+		return
+	}
 
-    // Check if user ID exists in the session
-    userID, ok := session.Values["userId"].(int)
-    isLoggedIn := ok && userID != 0
+	// Check if user ID exists in the session
+	userID, ok := session.Values["userId"].(int)
+	isLoggedIn := ok && userID != 0
 
-    // Extract the post ID from the query parameters
-    postID := r.URL.Query().Get("id")
-    
-    // Fetch the post by ID from the database
-    post, err := app.posts.GetPostByID(postID)
-    if err != nil {
-        // If post not found, return 404
-        http.NotFound(w, r)
-        return
-    }
+	// Extract the post ID from the query parameters
+	postID := r.URL.Query().Get("id")
+
+	// Fetch the post by ID from the database
+	post, err := app.posts.GetPostByID(postID)
+	if err != nil {
+		// If post not found, return 404
+		http.NotFound(w, r)
+		return
+	}
 
 	comments, err := app.posts.GetCommentsByPostID(postID)
 	if err != nil {
@@ -347,116 +348,113 @@ func (app *app) ViewPostHandler(w http.ResponseWriter, r *http.Request) {
 
 	var CommentDetails []map[string]interface{}
 	for _, comment := range comments {
-		
-		CommentlikeCount , _ := app.posts.CommentLikeCounter(strconv.Itoa(comment.ID))
-		CommentDislikeCount , _ := app.posts.CommentDisLikeCounter(strconv.Itoa(comment.ID))
-		
+
+		CommentlikeCount, _ := app.posts.CommentLikeCounter(strconv.Itoa(comment.ID))
+		CommentDislikeCount, _ := app.posts.CommentDisLikeCounter(strconv.Itoa(comment.ID))
+
 		commentDetail := map[string]interface{}{
-			"PostID" :		postID,
-			"id":			 comment.ID,
+			"PostID":        postID,
+			"id":            comment.ID,
 			"Author":        comment.Author,
 			"comment":       comment.Content,
 			"created_at":    comment.Created_at,
 			"CommentUserID": comment.User_ID,
-			"IsLoggedIn": 	isLoggedIn,
-			"likes" : 		CommentlikeCount,
-			"DisLikes" : 	CommentDislikeCount,
-
+			"IsLoggedIn":    isLoggedIn,
+			"likes":         CommentlikeCount,
+			"DisLikes":      CommentDislikeCount,
 		}
 		CommentDetails = append(CommentDetails, commentDetail)
 	}
 
+	// Fetch like and dislike counts
+	likeCount, err := app.posts.LikeCounter(postID)
+	if err != nil {
+		http.Error(w, "Error fetching like count", http.StatusInternalServerError)
+		return
+	}
 
-    // Fetch like and dislike counts
-    likeCount, err := app.posts.LikeCounter(postID)
-    if err != nil {
-        http.Error(w, "Error fetching like count", http.StatusInternalServerError)
-        return
-    }
+	dislikeCount, err := app.posts.DisLikeCounter(postID)
+	if err != nil {
+		http.Error(w, "Error fetching dislike count", http.StatusInternalServerError)
+		return
+	}
 
-    dislikeCount, err := app.posts.DisLikeCounter(postID)
-    if err != nil {
-        http.Error(w, "Error fetching dislike count", http.StatusInternalServerError)
-        return
-    }
-
-    // Prepare data to render on the page
-    pageData := map[string]interface{}{
-        "id":      postID,
-        "Title":       post.Title,
-        "Content":     post.Content,
-        "IsLoggedIn":  isLoggedIn,
-        "Likes":   likeCount,
-        "DisLikes": dislikeCount,
+	// Prepare data to render on the page
+	pageData := map[string]interface{}{
+		"id":         postID,
+		"Title":      post.Title,
+		"Content":    post.Content,
+		"IsLoggedIn": isLoggedIn,
+		"Likes":      likeCount,
+		"DisLikes":   dislikeCount,
 		"Comments":   CommentDetails,
-    }
+	}
 
-    // Render the page with the post data
-    app.render(w, r, "view.post.html", pageData)
+	// Render the page with the post data
+	app.render(w, r, "view.post.html", pageData)
 }
 
 func (app *app) LikeHandler(w http.ResponseWriter, r *http.Request) {
-    // Retrieve the logged-in user ID from the session
-    session, err := app.session.Get(r, "session-DB")
-    if err != nil {
-        http.Error(w, "Unable to retrieve session", http.StatusInternalServerError)
-        return
-    }
+	// Retrieve the logged-in user ID from the session
+	session, err := app.session.Get(r, "session-DB")
+	if err != nil {
+		http.Error(w, "Unable to retrieve session", http.StatusInternalServerError)
+		return
+	}
 
-    user, ok := session.Values["userId"].(int)
-    if !ok || user == 0 {
-        http.Error(w, "User not logged in", http.StatusUnauthorized)
-        return
-    }
+	user, ok := session.Values["userId"].(int)
+	if !ok || user == 0 {
+		http.Error(w, "User not logged in", http.StatusUnauthorized)
+		return
+	}
 	userID := strconv.Itoa(user)
-    // Get postID and like/dislike values from the query parameters
-    postID := r.URL.Query().Get("post_id")	
-    like := r.URL.Query().Get("like") // "1" for like, "-1" for dislike
-    // Validate the parameters
-    if postID == "" || (like != "1" && like != "-1") {
-        http.Error(w, "Bad request: Missing PostID or invalid Like value", http.StatusBadRequest)
-        return
-    }
+	// Get postID and like/dislike values from the query parameters
+	postID := r.URL.Query().Get("post_id")
+	like := r.URL.Query().Get("like") // "1" for like, "-1" for dislike
+	// Validate the parameters
+	if postID == "" || (like != "1" && like != "-1") {
+		http.Error(w, "Bad request: Missing PostID or invalid Like value", http.StatusBadRequest)
+		return
+	}
 
-    // Update like or dislike in the database
-    if like == "1" {
-        // If user has already liked, remove like, otherwise add like
-        if app.posts.IsLike(postID, userID) {
-            app.posts.RemoveLike(postID, userID)
-        } else if app.posts.IsDisLike(postID, userID) {
-            app.posts.UpdateLike(postID, userID, "1") // Change dislike to like
-        } else {
-            app.posts.AddLike(postID, userID, "1")
-        }
-    } else if like == "-1" {
-        // If user has already disliked, remove dislike, otherwise add dislike
-        if app.posts.IsDisLike(postID, userID) {
-            app.posts.RemoveLike(postID, userID)
-        } else if app.posts.IsLike(postID, userID) {
-            app.posts.UpdateLike(postID, userID, "-1") // Change like to dislike
-        } else {
-            app.posts.AddLike(postID, userID, "-1")
-        }
-    }
+	// Update like or dislike in the database
+	if like == "1" {
+		// If user has already liked, remove like, otherwise add like
+		if app.posts.IsLike(postID, userID) {
+			app.posts.RemoveLike(postID, userID)
+		} else if app.posts.IsDisLike(postID, userID) {
+			app.posts.UpdateLike(postID, userID, "1") // Change dislike to like
+		} else {
+			app.posts.AddLike(postID, userID, "1")
+		}
+	} else if like == "-1" {
+		// If user has already disliked, remove dislike, otherwise add dislike
+		if app.posts.IsDisLike(postID, userID) {
+			app.posts.RemoveLike(postID, userID)
+		} else if app.posts.IsLike(postID, userID) {
+			app.posts.UpdateLike(postID, userID, "-1") // Change like to dislike
+		} else {
+			app.posts.AddLike(postID, userID, "-1")
+		}
+	}
 
-    // After processing, redirect to the post page
-    http.Redirect(w, r, "/post/view?id="+postID, http.StatusSeeOther)
+	// After processing, redirect to the post page
+	http.Redirect(w, r, "/post/view?id="+postID, http.StatusSeeOther)
 }
-
 
 func (app *app) LikeCommentHandler(w http.ResponseWriter, r *http.Request) {
 	// Retrieve the logged-in user ID from the session
-    session, err := app.session.Get(r, "session-DB")
-    if err != nil {
-        http.Error(w, "Unable to retrieve session", http.StatusInternalServerError)
-        return
-    }
+	session, err := app.session.Get(r, "session-DB")
+	if err != nil {
+		http.Error(w, "Unable to retrieve session", http.StatusInternalServerError)
+		return
+	}
 
-    user, ok := session.Values["userId"].(int)
-    if !ok || user == 0 {
-        http.Error(w, "User not logged in", http.StatusUnauthorized)
-        return
-    }
+	user, ok := session.Values["userId"].(int)
+	if !ok || user == 0 {
+		http.Error(w, "User not logged in", http.StatusUnauthorized)
+		return
+	}
 	userID := strconv.Itoa(user)
 
 	commentID := r.URL.Query().Get("Comment_id")
@@ -472,7 +470,7 @@ func (app *app) LikeCommentHandler(w http.ResponseWriter, r *http.Request) {
 	if like == "1" {
 		if app.posts.CommentIsLike(commentID, userID) {
 			app.posts.CommentRemoveLike(commentID, userID)
-			
+
 		} else if app.posts.CommentIsDisLike(commentID, userID) {
 			app.posts.CommentUpdateLike(commentID, userID, "1")
 
@@ -493,23 +491,22 @@ func (app *app) LikeCommentHandler(w http.ResponseWriter, r *http.Request) {
 
 	http.Redirect(w, r, "/post/view?id="+postID, http.StatusSeeOther)
 
-
 }
 
-func(app *app) CommentHandler(w http.ResponseWriter, r *http.Request) {
-// Retrieve the logged-in user ID from the session
-session, err := app.session.Get(r, "session-DB")
-if err != nil {
-	http.Error(w, "Unable to retrieve session", http.StatusInternalServerError)
-	return
-}
+func (app *app) CommentHandler(w http.ResponseWriter, r *http.Request) {
+	// Retrieve the logged-in user ID from the session
+	session, err := app.session.Get(r, "session-DB")
+	if err != nil {
+		http.Error(w, "Unable to retrieve session", http.StatusInternalServerError)
+		return
+	}
 
-user, ok := session.Values["userId"].(int)
-if !ok || user == 0 {
-	http.Error(w, "User not logged in", http.StatusUnauthorized)
-	return
-}
-userID := strconv.Itoa(user)
+	user, ok := session.Values["userId"].(int)
+	if !ok || user == 0 {
+		http.Error(w, "User not logged in", http.StatusUnauthorized)
+		return
+	}
+	userID := strconv.Itoa(user)
 	// Extract form values
 	postId := r.FormValue("PostID")
 	comment := r.FormValue("PostComment")
