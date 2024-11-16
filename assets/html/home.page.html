@@ -1,55 +1,56 @@
 {{define "content"}}
-<head>    <link rel="stylesheet" href="/static/stylesheets/style.css">
-
+<head>
+    <link rel="stylesheet" href="/static/stylesheets/style.css">
 </head>
 <div class="filter">
     <form action="/" method="post" class="search_form"> 
     <div class="filter_items">
+        <span class="category_title">Category</span>
 
-    <span class="category_title">Category</span>
-
-    <select class="select_bar" name="select_bar">
-        <option>All</option>
-        <option>Technology & Science</option>
-        <option>Health</option>
-        <option>Stories</option>
-        <option>Others</option>
-    </select>
-    <div class="footer_category">
-        <div class="options">
-            <input type="checkbox" id="Liked"/>
-            <label for="Liked">Liked</label><br>
-            <input type="checkbox" name="myposts" id="myposts"/>
-            <label for="myposts">My Posts</label>
+        <select class="select_bar" name="select_bar">
+            <option>All</option>
+            <option>Technology & Science</option>
+            <option>Health</option>
+            <option>Stories</option>
+            <option>Others</option>
+        </select>
+        <div class="footer_category">
+            <div class="options">
+                <input type="checkbox" id="Liked"/>
+                <label for="Liked">Liked</label><br>
+                <input type="checkbox" name="myposts" id="myposts"/>
+                <label for="myposts">My Posts</label>
+            </div>
+            <button type="submit" class="search">Search Post</button>
         </div>
-        <button type="submit" class="search">Search Post</button>
     </div>
-</div>
-</form>
+    </form>
 </div>
 
 <h1 class="text-2xl font-bold">Posts</h1>
 <ul class="post-list">
     {{range .Posts}}
     <li class="post-item">
-        <h2 class="post-title">{{.Title}}</h2>
+        <a href="/post/view?id={{.ID}}"><h3>{{.Title}}</h3></a>
         <p class="post-content">{{.Content}}</p>
         <p class="post-date">Created at: {{humanDate .CreatedAt}}</p>
-
 
         <h3>Categories:</h3>
         {{if .Categories}}
         <ul class="category-list">
             {{range .Categories}}
             <li>{{.}}</li>
-        {{end}}
+            {{end}}
         </ul>
         {{else}}
         <p>No categories available</p>
-    {{end}}
+        {{end}}
+
+        
+
     </li>
     {{end}}
-    
 </ul>
+
 <a href="/posts/create" class="create-post-link">Create New Post</a>
 {{end}}

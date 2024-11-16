@@ -21,3 +21,25 @@ type User struct {
 	Email    string
 	Password string
 }
+
+type Like struct {
+	ID     int
+	PostID string
+	UserID string
+	IsLike string
+}
+
+type Comment struct {
+	ID         int
+	Content    string
+	User_ID    string
+	Author     string
+	Created_at string
+}
+
+type CommentLike struct {
+	ID     int
+	CommentID string
+	UserID string
+	IsLike string
+}

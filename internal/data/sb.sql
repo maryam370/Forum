@@ -16,13 +16,6 @@
 --     category_id INTEGER
 -- );
 
--- CREATE TABLE likes (
---     id INTEGER PRIMARY KEY,
---     user_id INTEGER,
---     post_id INTEGER,
---     is_like BOOLEAN
--- );
-
 -- CREATE TABLE categories (
 --     id INTEGER PRIMARY KEY,
 --     category TEXT
@@ -38,6 +31,32 @@
 --     created_at TIMESTAMP
 -- );
 
+--  CREATE TABLE Likes (
+--        id INTEGER PRIMARY KEY AUTOINCREMENT,
+--        post_id INTEGER,
+--        user_id INTEGER,
+--        is_like INTEGER,
+--        FOREIGN KEY(post_id) REFERENCES posts(id),
+--        FOREIGN KEY(user_id) REFERENCES users(id)
+--    );
+-- CREATE TABLE comments (
+--    id INTEGER PRIMARY KEY AUTOINCREMENT,
+--    post_id INTEGER,
+--    user_id INTEGER,
+--    Author TEXT NOT NULL,
+--    comment TEXT NOT NULL,
+--    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+--    FOREIGN KEY (post_id) REFERENCES posts (id),
+--    FOREIGN KEY (user_id) REFERENCES users (id)
+-- );
+-- CREATE TABLE commentlikes (
+--    id INTEGER PRIMARY KEY AUTOINCREMENT,
+--    comment_id INTEGER,
+--    user_id INTEGER,
+--    is_like INTEGER,
+--    FOREIGN KEY (comment_id) REFERENCES comments (id),
+--    FOREIGN KEY (user_id) REFERENCES users (id)
+--);
 
 
 INSERT INTO posts (title, content, createdAt) VALUES ('The Joy of Coding', 'Coding is both an art and a science, blending creativity with logic.', '2024-08-01 10:15:00');

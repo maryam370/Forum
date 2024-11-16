@@ -2,6 +2,10 @@ package sqlite
 
 import (
 	"database/sql"
+	"errors"
+	"fmt"
+	"log"
+	"session-db/internal/models"
 	"strings"
 	"time"
 )
@@ -13,6 +17,7 @@ type Post struct {
 	userID     int
 	CreatedAt  time.Time
 	Categories []string
+	IsLiked    bool
 }
 
 type PostModel struct {
@@ -22,16 +27,21 @@ type PostModel struct {
 // Adjusted Insert method in PostModel
 /*the Insert method now accepts userID as a parameter
 and store it in the user_id column of the posts table.*/
-func (m *PostModel) Insert(title, content string, userID int, categories []string) error {
+func (m *PostModel) Insert(title, content string, userID int, categories []string, isLiked bool) error {
+	// Insert the post into the posts table
 	stmt := `INSERT INTO posts (title, content, user_id, createdAt) VALUES (?, ?, ?, datetime('now'))`
 	result, err := m.DB.Exec(stmt, title, content, userID)
+	if err != nil {
+		return fmt.Errorf("failed to insert post: %w", err)
+	}
 
+	// Get the last inserted post ID
 	id, err := result.LastInsertId()
 	if err != nil {
 		return err
 	}
 
-	// Insert each category for the post
+	// Insert each category for the post into the cat_post table
 	catStmt := `INSERT INTO cat_post (postid, catkey) VALUES (?, ?)`
 	for i := 0; i < len(categories); i++ {
 		_, err := m.DB.Exec(catStmt, id, categories[i])
@@ -39,7 +49,6 @@ func (m *PostModel) Insert(title, content string, userID int, categories []strin
 			return err
 		}
 	}
-	//	m.Insert_Post_Category(id)
 
 	return nil
 }
@@ -157,4 +166,362 @@ func (m *PostModel) Fetch_Post_category(category string, myposts string, userID 
 
 	// Return the list of posts
 	return posts, nil
+}
+
+func (m *PostModel) LikeCounter(postID string) (int, error) {
+	var likes []models.Like
+	rows, err := m.DB.Query("SELECT is_like  FROM Likes WHERE post_id = ? AND is_like = 1 ", postID)
+	if err != nil {
+		return 0, errors.New(" not found")
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var like models.Like
+		if err := rows.Scan(&like.IsLike); err != nil {
+			return 0, err
+		}
+		likes = append(likes, like)
+	}
+	return len(likes), nil
+}
+func (m *PostModel) DisLikeCounter(postID string) (int, error) {
+	var likes []models.Like
+	rows, err := m.DB.Query("SELECT is_like  FROM Likes WHERE post_id = ? AND is_like = -1 ", postID)
+	if err != nil {
+		return 0, errors.New(" not found")
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var like models.Like
+		if err := rows.Scan(&like.IsLike); err != nil {
+			return 0, err
+		}
+		likes = append(likes, like)
+	}
+	return len(likes), nil
+}
+func (m *PostModel) AddLike(postID, userID, Liked string) {
+	stat, err := m.DB.Prepare("INSERT INTO Likes (post_id, user_id, is_like) VALUES (?,?,?)")
+	if err != nil {
+		log.Println("Error preparing SQL statement:", err)
+		return
+	}
+	user, err := m.GetUserByID(userID)
+	if err != nil {
+		log.Println("Error getting user:", err)
+		return
+	}
+	_, err = stat.Exec(postID, user.ID, Liked)
+	if err != nil {
+		log.Println("Error executing SQL statement:", err)
+		return
+	}
+}
+
+func (m *PostModel) RemoveLike(postID, userID string) {
+	stat, err := m.DB.Prepare("DELETE FROM Likes WHERE post_id = ? AND user_id = ?")
+	if err != nil {
+		log.Println("Error preparing SQL statement:", err)
+		return
+	}
+	user, err := m.GetUserByID(userID)
+	if err != nil {
+		log.Println("Error getting user:", err)
+		return
+	}
+	_, err = stat.Exec(postID, user.ID)
+	if err != nil {
+		log.Println("Error executing SQL statement:", err)
+		return
+	}
+}
+
+func (m *PostModel) UpdateLike(postID, userID, Liked string) {
+	statement, err := m.DB.Prepare("UPDATE Likes SET is_like = ? WHERE post_id = ? AND user_id = ?")
+	if err != nil {
+		log.Println("Error preparing SQL statement:", err)
+		return
+	}
+	user, err := m.GetUserByID(userID)
+	if err != nil {
+		log.Println("Error getting user:", err)
+		return
+	}
+	_, err = statement.Exec(Liked, postID, user.ID)
+	if err != nil {
+		log.Println("Error executing SQL statement:", err)
+		return
+	}
+}
+func (m *PostModel) IsLike(postID, userID string) bool {
+	user, err := m.GetUserByID(userID)
+	if err != nil {
+		log.Println("Error getting user:", err)
+		return false
+	}
+
+	rows, err := m.DB.Query("SELECT is_like FROM Likes WHERE user_id = ? AND post_id = ? AND is_like = 1", user.ID, postID)
+	if err != nil {
+		log.Println("Error executing query:", err)
+		return false
+	}
+	defer rows.Close()
+
+	like := 0
+	for rows.Next() {
+		err := rows.Scan(&like)
+		if err != nil {
+			log.Println("Error scanning rows:", err)
+			return false
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		log.Println("Error with rows:", err)
+		return false
+	}
+
+	return like != 0
+}
+
+func (m *PostModel) IsDisLike(postID, userID string) bool {
+	user, err := m.GetUserByID(userID)
+	if err != nil {
+		log.Println("Error getting user:", err)
+		return false
+	}
+
+	rows, err := m.DB.Query("SELECT is_like FROM Likes WHERE user_id = ? AND post_id = ? AND is_like = -1", user.ID, postID)
+	if err != nil {
+		log.Println("Error executing query:", err)
+		return false
+	}
+	defer rows.Close()
+
+	like := 0
+	for rows.Next() {
+		err := rows.Scan(&like)
+		if err != nil {
+			log.Println("Error scanning rows:", err)
+			return false
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		log.Println("Error with rows:", err)
+		return false
+	}
+
+	return like != 0
+}
+func (m *PostModel) GetUserByID(username string) (*models.User, error) {
+	var user models.User
+	err := m.DB.QueryRow("SELECT id, name, email, password FROM users WHERE id = ?", username).
+		Scan(&user.ID, &user.Email, &user.Name, &user.Password)
+	if err != nil {
+		log.Println("Error getting user by username:", err)
+		return nil, errors.New("user not found")
+	}
+	return &user, nil
+}
+
+func (m *PostModel) GetPostByID(postID string) (*Post, error) {
+	var post Post
+	var createdAt time.Time
+	err := m.DB.QueryRow("SELECT id, title, content, user_id, createdAt FROM posts WHERE id = ?", postID).
+		Scan(&post.ID, &post.Title, &post.Content, &post.userID, &createdAt)
+	if err != nil {
+		log.Println("Error getting post by ID:", err)
+		return nil, errors.New("post not found")
+	}
+	//post.CreatedAt = createdAt.Format("2006-01-02 15:04:05")
+	return &post, nil
+}
+
+func (m *PostModel) CreateComment(userID, postID, comment string) error {
+	user, err := m.GetUserByID(userID)
+	if err != nil {
+		return fmt.Errorf("failed to fetch user: %w", err)
+	}
+	stmt, err := m.DB.Prepare("INSERT INTO comments (post_id , user_id, Author , comment) VALUES(?,?,?,?)")
+	if err != nil {
+		return fmt.Errorf("failed to prepare SQL statement: %w", err)
+	}
+	defer stmt.Close()
+
+	_, err = stmt.Exec(postID, user.ID, user.Email, comment)
+	if err != nil {
+		return fmt.Errorf("failed to execute SQL statement: %w", err)
+	}
+	return nil
+}
+
+func(m *PostModel) GetCommentsByPostID(postID string) ([]models.Comment, error) {
+	var comments []models.Comment
+	rows, err := m.DB.Query("SELECT id, user_id, Author ,comment , created_at FROM comments WHERE post_id = ?", postID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var comment models.Comment
+		var createdAt time.Time
+		if err := rows.Scan(&comment.ID, &comment.User_ID, &comment.Author, &comment.Content, &createdAt); err != nil {
+			return nil, err
+		}
+		comment.Created_at = createdAt.Format("2006-01-02 15:04:05")
+		comments = append(comments, comment)
+	}
+	return comments, nil
+}
+
+func (m *PostModel) CommentLikeCounter(CommentID string) (int ,error){
+	var likes []models.CommentLike
+	rows, err := m.DB.Query("SELECT is_like  FROM commentlikes WHERE comment_id = ? AND is_like = 1 ", CommentID)
+if err != nil {
+	return 0, errors.New(" not found")
+}
+defer rows.Close()
+
+	for rows.Next() {
+		var like models.CommentLike
+		if err := rows.Scan(&like.IsLike); err != nil {
+			return 0, err
+		}
+		likes = append(likes, like)
+	}
+return len(likes), nil
+}
+
+func (m *PostModel) CommentDisLikeCounter(CommentID string) (int ,error){
+	var likes []models.CommentLike
+	rows, err := m.DB.Query("SELECT is_like  FROM commentlikes WHERE comment_id = ? AND is_like = -1 ", CommentID)
+	if err != nil {
+		return 0, errors.New(" not found")
+	}
+	defer rows.Close()
+	
+		for rows.Next() {
+			var like models.CommentLike
+			if err := rows.Scan(&like.IsLike); err != nil {
+				return 0, err
+			}
+			likes = append(likes, like)
+		}
+	return len(likes), nil
+}
+
+func (m *PostModel) CommentAddLike(CommentID, userID, Liked string) {
+	stat, err := m.DB.Prepare("INSERT INTO commentlikes (comment_id , user_id, is_like) VALUES (?,?,?)")
+	if err != nil {
+		log.Println("Error preparing SQL statement:", err)
+		return
+	}
+	user, err := m.GetUserByID(userID)
+	if err != nil {
+		log.Println("Error getting user:", err)
+		return
+	}
+	_,err=stat.Exec(CommentID, user.ID, Liked)
+	if err != nil {
+		log.Println("Error executing SQL statement:", err)
+		return
+	}
+}
+
+func (m *PostModel)CommentRemoveLike(CommentID, userID string) {
+	stat, err := m.DB.Prepare("DELETE FROM commentlikes WHERE comment_id = ? AND user_id = ?")
+	if err != nil {
+		log.Println("Error preparing SQL statement:", err)
+		return
+	}
+	user, err := m.GetUserByID(userID)
+	if err != nil {
+		log.Println("Error getting user:", err)
+		return
+	}
+	_,err=stat.Exec(CommentID, user.ID)
+	if err != nil {
+		log.Println("Error executing SQL statement:", err)
+		return
+	}
+}
+
+func(m *PostModel) CommentUpdateLike(CommentID, userID, Liked string) {
+	statement, err := m.DB.Prepare("UPDATE commentlikes SET is_like = ? WHERE comment_id = ? AND user_id = ?")
+	if err != nil {
+		log.Println("Error preparing SQL statement:", err)
+		return
+	}
+	user, err := m.GetUserByID(userID)
+	if err != nil {
+		log.Println("Error getting user:", err)
+		return
+	}
+	_,err=statement.Exec(Liked, CommentID, user.ID)
+	if err != nil {
+		log.Println("Error executing SQL statement:", err)
+		return
+	}
+}
+
+func (m *PostModel)CommentIsLike(CommentID, userID string) bool {
+	user, err := m.GetUserByID(userID)
+	if err != nil {
+		log.Println("Error getting user:", err)
+		return false
+	}
+
+	rows, err := m.DB.Query("SELECT is_like FROM commentlikes WHERE user_id = ? AND comment_id = ? AND is_like = 1", user.ID, CommentID)
+	if err != nil {
+		log.Println("Error executing query:", err)
+		return false
+	}
+	defer rows.Close()
+	like := 0
+	for rows.Next() {
+		err := rows.Scan(&like)
+		if err != nil {
+			log.Println("Error scanning rows:", err)
+			return false
+		}
+	}
+	if err := rows.Err(); err != nil {
+		log.Println("Error with rows:", err)
+		return false
+	}
+	return like != 0	
+}
+
+func(m *PostModel) CommentIsDisLike(CommentID, userID string) bool {
+	user, err := m.GetUserByID(userID)
+	if err != nil {
+		log.Println("Error getting user:", err)
+		return false
+	}
+
+	rows, err := m.DB.Query("SELECT is_like FROM commentlikes WHERE user_id = ? AND comment_id = ? AND is_like = -1", user.ID, CommentID)
+	if err != nil {
+		log.Println("Error executing query:", err)
+		return false
+	}
+	defer rows.Close()
+	like := 0
+	for rows.Next() {
+		err := rows.Scan(&like)
+		if err != nil {
+			log.Println("Error scanning rows:", err)
+			return false
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		log.Println("Error with rows:", err)
+		return false
+	}
+
+	return like != 0
 }
