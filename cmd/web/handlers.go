@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 )
 
 func (app *app) storeLogin(w http.ResponseWriter, r *http.Request) {
@@ -207,8 +208,8 @@ func (app *app) StorePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Retrieve the form values
-	title := r.PostForm.Get("title")
-	content := r.PostForm.Get("content")
+	title := strings.TrimSpace(r.PostForm.Get("title"))
+	content := strings.TrimSpace(r.PostForm.Get("content"))
 	categories := r.Form["category"] // Get all selected categories as a slice of strings
 
 	// Set default value for isLiked (this example assumes a checkbox for liking)
@@ -257,8 +258,6 @@ func (app *app) getHome(w http.ResponseWriter, r *http.Request) {
 
 	category_selected := r.PostFormValue("select_bar")
 
-	myposts := r.PostFormValue("myposts")
-
 	// Retrieve the logged-in user ID from the session
 	session, err := app.session.Get(r, "session-DB")
 	if err != nil {
@@ -276,14 +275,15 @@ func (app *app) getHome(w http.ResponseWriter, r *http.Request) {
 
 	}
 
-	liked := r.PostFormValue("filter")
+	filter := r.PostFormValue("filter")
 
-	if r.FormValue("filter") == "myposts" || r.FormValue("filter") == "liked" && userID == 0 {
+	// Restrict access to "myposts" and "liked" filters if the user is not logged in
+	if (filter == "myposts" || filter == "liked") && userID == 0 {
 		http.Redirect(w, r, "/login", http.StatusFound)
 		return
 	}
 
-	Posts, err := app.posts.Fetch_Post_category(category_selected, myposts, userID, liked)
+	Posts, err := app.posts.Fetch_Post_category(category_selected, userID, filter)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return

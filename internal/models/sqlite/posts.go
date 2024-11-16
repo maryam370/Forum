@@ -93,7 +93,7 @@ func (m *PostModel) All() ([]Post, error) {
 
 	return posts, nil
 }
-func (m *PostModel) Fetch_Post_category(category string, myposts string, userID int, liked string) ([]Post, error) {
+func (m *PostModel) Fetch_Post_category(category string, userID int, filter string) ([]Post, error) {
 	var stmt string
 	var args []interface{}
 
@@ -105,8 +105,10 @@ func (m *PostModel) Fetch_Post_category(category string, myposts string, userID 
 		LEFT JOIN Likes AS l ON p.id = l.post_id
 		GROUP BY p.id
 	`
+
 	// Handling query for "myposts" and category conditions
-	if liked == "liked" {
+	if filter == "liked" {
+
 		if category == "All" {
 			// User wants to see all posts they created, regardless of category
 			stmt = baseQuery + `HAVING l.user_id = ? AND is_like = 1 ORDER BY p.id DESC `
@@ -116,7 +118,7 @@ func (m *PostModel) Fetch_Post_category(category string, myposts string, userID 
 			stmt = baseQuery + ` HAVING GROUP_CONCAT(c.catkey) LIKE ? AND  l.user_id = ? ORDER BY p.id DESC `
 			args = append(args, "%"+category+"%", userID)
 		}
-	} else if myposts == "myposts" {
+	} else if filter == "myposts" {
 
 		if category == "All" {
 			// User wants to see all posts they created, regardless of category
