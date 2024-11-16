@@ -278,7 +278,7 @@ func (app *app) getHome(w http.ResponseWriter, r *http.Request) {
 
 	liked := r.PostFormValue("filter")
 
-	if myposts == "on" || liked == "on" && userID == 0 {
+	if r.FormValue("filter") == "myposts" || r.FormValue("filter") == "liked" && userID == 0 {
 		http.Redirect(w, r, "/login", http.StatusFound)
 		return
 	}
